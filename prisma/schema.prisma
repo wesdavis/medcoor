@@ -26,21 +26,22 @@ model Specialist {
 }
 
 model ReferralTransmission {
-  id            String      @id @default(cuid())
-  createdAt     DateTime    @default(now()) 
-  dueDate       DateTime?  
-  patientName   String
-  patientDob    String?
-  specialistId  String?     // Made optional
-  specialist    Specialist? @relation(fields: [specialistId], references: [id]) // Made optional
+  id              String      @id @default(cuid())
+  createdAt       DateTime    @default(now()) 
+  dueDate         DateTime?  
+  patientName     String
+  patientDob      String?
+  desiredSpecialty String?    // NEW: Captures free-text specialty intent (e.g., "Cardiology")
+  specialistId    String?     
+  specialist      Specialist? @relation(fields: [specialistId], references: [id]) 
   
-  providerSeen  String?    
-  completedInfo String?    
-  internalNotes String?    
-  isCompleted   Boolean     @default(false)
+  providerSeen    String?    
+  completedInfo   String?    
+  internalNotes   String?    
+  isCompleted     Boolean     @default(false)
   
-  faxStatus     String      @default("Pending Fax") // Default for manual entries
-  faxUuid       String?
-  pageCount     Int         @default(0)
-  priority      String      @default("Routine")
+  faxStatus       String      @default("logged") 
+  faxUuid         String?
+  pageCount       Int         @default(0)
+  priority        String      @default("Routine")
 }

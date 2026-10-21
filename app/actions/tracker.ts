@@ -42,7 +42,7 @@ export async function createManualLog(formData: FormData) {
         priority: (formData.get('priority') as string) || 'Routine',
         dueDate: dueDate,
         specialistId: (formData.get('specialistId') as string) || null,
-        
+        desiredSpecialty: (formData.get('desiredSpecialty') as string) || null,
       }
     });
     return { success: true };

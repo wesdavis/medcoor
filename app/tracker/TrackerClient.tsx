@@ -31,11 +31,10 @@ export default function TrackerClient({ initialData, specialists }: { initialDat
     await updateTrackerRow(id, 'isCompleted', !currentStatus);
   };
 
-
   return (
     <div className="space-y-4">
       {/* QUICK ADD FORM FOR THE OFFICE GIRLS */}
-      <form ref={formRef} action={handleAdd} className="bg-slate-50 p-4 border border-slate-300 flex items-end gap-4 shadow-sm">
+      <form ref={formRef} action={handleAdd} className="bg-slate-50 p-4 border border-slate-300 flex items-end gap-4 shadow-sm flex-wrap">
         <div>
           <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Priority</label>
           <select name="priority" className="border border-slate-300 p-2 w-28 text-sm focus:ring-2 focus:ring-blue-500 bg-white">
@@ -52,6 +51,13 @@ export default function TrackerClient({ initialData, specialists }: { initialDat
           <label className="block text-xs font-bold text-slate-700 uppercase mb-1">DOB</label>
           <input name="patientDob" type="date" className="border border-slate-300 p-2 w-36 text-sm focus:ring-2 focus:ring-blue-500" />
         </div>
+        
+        {/* NEW DESIRED SPECIALTY FIELD */}
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Desired Specialty</label>
+          <input name="desiredSpecialty" className="border border-slate-300 p-2 w-36 text-sm focus:ring-2 focus:ring-blue-500" placeholder="e.g., Cardiology" />
+        </div>
+
         <div>
           <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Destination Specialist</label>
           <select name="specialistId" className="border border-slate-300 p-2 w-48 text-sm focus:ring-2 focus:ring-blue-500 bg-white">
@@ -67,14 +73,13 @@ export default function TrackerClient({ initialData, specialists }: { initialDat
           <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Provider Seen (Origin)</label>
           <input name="providerSeen" className="border border-slate-300 p-2 w-40 text-sm focus:ring-2 focus:ring-blue-500" placeholder="e.g., Skinner" />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 min-w-[200px]">
           <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Initial Notes / Request</label>
           <input name="internalNotes" className="border border-slate-300 p-2 w-full text-sm focus:ring-2 focus:ring-blue-500" placeholder="Needs GI referral ASAP..." />
         </div>
         <button type="submit" className="bg-blue-600 text-white font-bold py-2 px-6 hover:bg-blue-700 transition-colors">
           Add to Log
         </button>
-        
       </form>
 
       {/* SPREADSHEET TABLE */}
@@ -100,6 +105,12 @@ export default function TrackerClient({ initialData, specialists }: { initialDat
               <th className="border border-slate-300 w-32">
                 <div className="resize-x overflow-hidden px-2 py-2 w-full min-w-[100px]">PT DOB</div>
               </th>
+              
+              {/* NEW DESIRED SPECIALTY HEADER */}
+              <th className="border border-slate-300 w-40">
+                <div className="resize-x overflow-hidden px-2 py-2 w-full min-w-[120px]">Desired Specialty</div>
+              </th>
+
               <th className="border border-slate-300 w-64">
                 <div className="resize-x overflow-hidden px-2 py-2 w-full min-w-[150px]">Specialist Information</div>
               </th>
@@ -184,7 +195,16 @@ export default function TrackerClient({ initialData, specialists }: { initialDat
                     />
                   </td>
                   
-                  
+                  {/* NEW DESIRED SPECIALTY EDITABLE CELL */}
+                  <td className="border border-slate-300 px-1 py-1">
+                    <input 
+                      defaultValue={row.desiredSpecialty || ''} 
+                      placeholder="e.g., Cardiology"
+                      onBlur={(e) => handleEdit(row.id, 'desiredSpecialty', e.target.value)}
+                      className={`w-full p-1 font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 ${inputColor}`} 
+                    />
+                  </td>
+
                   {/* Editable Specialist Dropdown */}
                   <td className="border border-slate-300 px-1 py-1">
                     <select
@@ -233,7 +253,6 @@ export default function TrackerClient({ initialData, specialists }: { initialDat
                           Create Packet
                         </button>
                       </Link>
-                      {/* ... Keep your delete button exactly as it is ... */}
                       <button 
                         onClick={() => handleDelete(row.id)}
                         className="bg-red-600 text-white text-xs font-bold py-1 px-3 rounded hover:bg-red-700 transition-colors"
