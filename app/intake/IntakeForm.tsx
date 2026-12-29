@@ -176,7 +176,7 @@ export default function IntakeForm({ specialists }: { specialists: any[] }) {
             disabled={loading}
             className="flex-1 bg-green-600 text-white font-bold py-3 rounded hover:bg-green-700 transition-colors"
           >
-            {loading ? 'Downloading...' : 'Downloading Packet'}
+            {loading ? 'Downloading...' : 'Download Packet'}
           </button>
         </div>
         {status && <div className="p-3 mt-4 text-sm font-medium bg-slate-100 rounded border border-slate-200">{status}</div>}

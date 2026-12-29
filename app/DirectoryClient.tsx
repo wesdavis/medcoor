@@ -201,14 +201,17 @@ export default function DirectoryClient({ specialists }: { specialists: any[] })
                   <label className="block text-sm font-bold mb-1">Specialty</label>
                   <input required name="specialty" defaultValue={editingDoc?.specialty} className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500" placeholder="e.g., ALLERGY" />
                 </div>
-                <div>
-                  <label className="block text-sm font-bold mb-1">Intake Fax</label>
-                  <input required name="intakeFax" defaultValue={editingDoc?.intakeFax} className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500" placeholder="915-555-0199" />
-                </div>
+                
                 <div>
                   <label className="block text-sm font-bold mb-1">Phone</label>
                   <input name="phone" defaultValue={editingDoc?.phone} className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500" placeholder="915-555-0100" />
                 </div>
+
+                <div>
+                  <label className="block text-sm font-bold mb-1">Intake Fax</label>
+                  <input required name="intakeFax" defaultValue={editingDoc?.intakeFax} className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500" placeholder="915-555-0199" />
+                </div>
+                
               </div>
 
               <div>
