@@ -1,6 +1,7 @@
 'use server'
 
 import { PrismaClient } from '@prisma/client';
+import { revalidatePath } from 'next/cache';
 import { createReferralPacket } from '@/lib/pdf-assembler';
 
 const prisma = new PrismaClient();
@@ -12,7 +13,6 @@ export async function generatePreview(formData: FormData) {
     const specialist = await prisma.specialist.findUnique({ where: { id: specialistId } });
     
     if (!specialist) throw new Error('Specialist not found.');
-    if (!specialist.intakeFax) throw new Error('Specialist is missing a fax number.');
 
     const uploadedFiles = formData.getAll('attachments') as File[];
     const buffers: Buffer[] = [];
@@ -25,23 +25,22 @@ export async function generatePreview(formData: FormData) {
 
     const packetBytes = await createReferralPacket({
       patientName: formData.get('patientName'),
-      patientSex: formData.get('patientSex'), // NEW
+      patientSex: formData.get('patientSex'),
       patientDob: formData.get('patientDob'),
       patientPhone: formData.get('patientPhone'),
       patientInsurance: formData.get('patientInsurance'),
-      notes: formData.get('notes'), // Maps to DX Code
+      notes: formData.get('notes'),
       authNumber: formData.get('authNumber'),
       authVisits: formData.get('authVisits'),
       authDates: formData.get('authDates'),
-      specialty: specialist.specialty, // NEW
+      specialty: specialist.specialty,
       specialistName: specialist.name,
       specialistAddress: specialist?.address || '',
-      specialistPhone: specialist.phone, // NEW
-      specialistFax: specialist.intakeFax,
+      specialistPhone: specialist.phone,
+      specialistFax: specialist.intakeFax || '',
       specialistNpi: specialist.npi,
     }, buffers);
 
-    // Convert to Base64 so the browser can easily render it in an iframe
     const base64Pdf = Buffer.from(packetBytes).toString('base64');
     
     return { success: true, pdfData: base64Pdf };
@@ -50,58 +49,15 @@ export async function generatePreview(formData: FormData) {
   }
 }
 
-// Step 2: The final live transmission action
-export async function transmitFax(base64Pdf: string, patientName: string, patientDob: string, specialistId: string, trackerId: string | null) {
+// Step 2: Log the downloaded packet to the tracker (Documo removed)
+export async function transmitFax(
+  patientName: string,
+  patientDob: string,
+  specialistId: string,
+  trackerId: string | null
+) {
   try {
-    // 1. Fetch the specialist to get their actual fax number
-    const specialist = await prisma.specialist.findUnique({ where: { id: specialistId } });
-    if (!specialist || !specialist.intakeFax) throw new Error('Specialist missing fax number');
-
-    // Clean the fax number to ensure it is just digits, and guarantee it starts with +1
-    const digitsOnly = specialist.intakeFax.replace(/\D/g, '');
-    const cleanFaxNumber = digitsOnly.startsWith('1') ? `+${digitsOnly}` : `+1${digitsOnly}`;
-
-    // Convert the base64 string back into a binary file Blob
-    const pdfBuffer = Buffer.from(base64Pdf, 'base64');
-    const pdfBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
-
-    // Build a multipart/form-data payload required by Documo
-    const form = new FormData();
-    form.append('recipientFax', cleanFaxNumber);
-    form.append('coverPage', 'false');
-    form.append('file', pdfBlob, `${patientName.replace(/\s+/g, '_')}_Referral.pdf`);
-
-    // 2. Transmit to Documo API
-    const documoResponse = await fetch('https://api.documo.com/v1/fax/send', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${process.env.MFAX_API_KEY}`
-        // CRITICAL: Do NOT manually set 'Content-Type' to 'multipart/form-data'. 
-        // Next.js fetch will automatically set it and generate the correct boundary string.
-      },
-      body: form
-    });
-
-    // --- NEW ERROR TRAP ---
-    if (!documoResponse.ok) {
-      const err = await documoResponse.json();
-      console.error("DOCUMO RAW ERROR PAYLOAD:", err); 
-      
-      const errorMessage = err.message || err.error || JSON.stringify(err);
-      throw new Error(`Documo API Error: ${errorMessage}`);
-    }
-
-    const documoData = await documoResponse.json();
-    
-    // The exact path to the ID based on Documo's live response
-    const liveFaxId = documoData.success?.[0]?.messageId;
-
-    if (!liveFaxId) {
-      console.error("Failed to extract ID from Documo response. Raw:", documoData);
-      throw new Error("Documo API didn't return a tracking ID.");
-    }
-
-    // 3. Calculate Due Date & Logging Text
+    // Calculate 10 Business Day Due Date
     const dueDate = new Date();
     let addedDays = 0;
     while (addedDays < 10) {
@@ -110,16 +66,15 @@ export async function transmitFax(base64Pdf: string, patientName: string, patien
         addedDays++;
       }
     }
-    const todayStr = new Date().toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
-    const completedText = `jessi sent efax ${todayStr}`;
 
-    // 4. Update or Create the Tracker Row with the REAL tracking ID
+    const todayStr = new Date().toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
+    const completedText = `jessi downloaded packet ${todayStr}`;
+
     const dbPayload = {
       patientName,
       patientDob,
       specialistId,
-      faxStatus: 'queued', // Webhook will change this to 'delivered' later
-      faxUuid: liveFaxId, 
+      faxStatus: 'downloaded',
       pageCount: 1,
       dueDate: dueDate,
       isCompleted: true,
@@ -137,7 +92,9 @@ export async function transmitFax(base64Pdf: string, patientName: string, patien
       });
     }
 
-    return { success: true, message: `Packet sent to Documo! Tracking ID: ${liveFaxId}` };
+    revalidatePath('/tracker');
+
+    return { success: true, message: 'Packet downloaded and logged to tracker!' };
   } catch (error: any) {
     return { success: false, error: error.message };
   }

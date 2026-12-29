@@ -147,8 +147,9 @@ export default function DirectoryClient({ specialists }: { specialists: any[] })
               </div>
 
               <div className="grid grid-cols-2 gap-y-3 text-sm text-slate-700 mt-4 border-t border-slate-100 pt-4">
-                <p><strong>Intake Fax:</strong> {doc.intakeFax || 'N/A'}</p>
                 <p><strong>Phone:</strong> {doc.phone || 'N/A'}</p>
+                <p><strong>Intake Fax:</strong> {doc.intakeFax || 'N/A'}</p>
+                
                 <p className="col-span-2"><strong>Address:</strong> {doc.address || 'N/A'}</p>
                 
                 {doc.website && (
